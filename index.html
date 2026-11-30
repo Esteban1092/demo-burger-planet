@@ -214,17 +214,31 @@
   .panel h2{ font-family:var(--font-display); margin:0 0 6px; font-size:clamp(1.4rem,5vw,2rem); color:var(--yellow); }
   .panel .sub{ color:var(--muted); font-weight:600; margin:0 0 18px; }
   .builder-grid{ display:grid; grid-template-columns:1fr; gap:22px; }
-  .builder-grid label.flabel, .flabel{ display:block; font-size:.8rem; font-weight:900; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .builder-grid > div{ min-width:0; }
+  .builder-grid label.flabel, .flabel{ display:block; font-size:.8rem; font-weight:900; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; line-height:1.45; }
+  .row-wrap{ display:flex; align-items:center; gap:8px; }
+  .row-arrow{
+    flex:none; width:40px; height:40px; min-height:40px; border-radius:50%; cursor:pointer;
+    border:2px solid var(--ink); background:var(--yellow); color:var(--ink);
+    font-family:var(--font-body); font-weight:900; font-size:1.45rem; line-height:1;
+    box-shadow:0 3px 0 var(--ink); transition:transform .12s, box-shadow .12s, background .15s;
+    display:flex; align-items:center; justify-content:center; padding:0 0 3px;
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  }
+  .row-arrow:hover{ background:var(--yellow-soft); }
+  .row-arrow:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
   .base-picker{
+    flex:1 1 auto; min-width:0;
     display:flex; gap:10px; overflow-x:auto; padding:6px 2px 12px;
-    scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch;
+    touch-action:pan-x pan-y; -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
     scrollbar-width:thin; scrollbar-color:rgba(255,201,46,.55) transparent;
   }
   .base-picker::-webkit-scrollbar{ height:6px; }
   .base-picker::-webkit-scrollbar-thumb{ background:rgba(255,201,46,.55); border-radius:99px; }
   .base-picker::-webkit-scrollbar-track{ background:transparent; }
   .base-card{
-    flex:0 0 138px; scroll-snap-align:start; cursor:pointer; text-align:left;
+    flex:0 0 138px; cursor:pointer; text-align:left;
     border:2px solid var(--line); border-radius:16px; overflow:hidden;
     background:rgba(10,16,48,.55); color:var(--paper); padding:0;
     font-family:var(--font-body); position:relative;
@@ -242,8 +256,18 @@
     font-size:.66rem; font-weight:900; letter-spacing:.05em; text-transform:uppercase;
     padding:2px 8px; border-radius:999px; box-shadow:0 2px 0 var(--ink);
   }
-  .extras{ display:flex; flex-wrap:wrap; gap:8px; }
+  .extras{
+    flex:1 1 auto; min-width:0;
+    display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; padding:6px 2px 12px;
+    touch-action:pan-x pan-y; -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin; scrollbar-color:rgba(255,201,46,.55) transparent;
+  }
+  .extras::-webkit-scrollbar{ height:6px; }
+  .extras::-webkit-scrollbar-thumb{ background:rgba(255,201,46,.55); border-radius:99px; }
+  .extras::-webkit-scrollbar-track{ background:transparent; }
   .extra{
+    flex:none; white-space:nowrap;
     min-height:42px; padding:8px 14px; border-radius:999px; cursor:pointer;
     border:1px solid var(--line); background:rgba(10,16,48,.55); color:var(--paper);
     font-family:var(--font-body); font-weight:800; font-size:.92rem; transition:all .15s;
@@ -491,11 +515,19 @@
     <div class="builder-grid">
       <div>
         <span class="flabel" id="base-label">Hamburguesa base — toca una para elegirla</span>
-        <div class="base-picker" id="base-picker" role="radiogroup" aria-labelledby="base-label"></div>
+        <div class="row-wrap">
+          <button class="row-arrow" type="button" data-scroll="base-picker" data-dir="-1" aria-label="Ver hamburguesas anteriores">‹</button>
+          <div class="base-picker" id="base-picker" role="radiogroup" aria-labelledby="base-label"></div>
+          <button class="row-arrow" type="button" data-scroll="base-picker" data-dir="1" aria-label="Ver más hamburguesas">›</button>
+        </div>
       </div>
       <div>
         <span class="flabel">Extras (+$23 c/u)</span>
-        <div class="extras" id="extras"></div>
+        <div class="row-wrap">
+          <button class="row-arrow" type="button" data-scroll="extras" data-dir="-1" aria-label="Ver extras anteriores">‹</button>
+          <div class="extras" id="extras"></div>
+          <button class="row-arrow" type="button" data-scroll="extras" data-dir="1" aria-label="Ver más extras">›</button>
+        </div>
       </div>
     </div>
     <div class="builder-foot">
@@ -1041,6 +1073,17 @@ basePicker.addEventListener("click", function(e){
   });
   builderTotal();
 });
+/* Flechas ‹ › de las filas del armador: mueven la fila aunque el gesto falle */
+document.querySelectorAll(".row-arrow").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    var row = document.getElementById(btn.getAttribute("data-scroll"));
+    if(!row) return;
+    var dir = parseInt(btn.getAttribute("data-dir"), 10) || 1;
+    var step = Math.max(170, Math.round(row.clientWidth * 0.8)) * dir;
+    row.scrollBy({ left: step, behavior: "smooth" });
+  });
+});
+
 var BUILDER_EXTRAS = ["Piña","Tocino","Guacamole","Salsa BBQ","Aros de cebolla","Queso extra","Papas extra"];
 var extrasBox = document.getElementById("extras");
 extrasBox.innerHTML = BUILDER_EXTRAS.map(function(x){
